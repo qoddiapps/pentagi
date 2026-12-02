@@ -10,7 +10,9 @@ RUN apk upgrade --no-cache
 ENV PNPM_MANAGE_PACKAGE_MANAGER_VERSIONS=false
 WORKDIR /app
 RUN npm i -g pnpm@10.33.3
-COPY frontend/package.json frontend/pnpm-lock.yaml ./
+# pnpm-workspace.yaml carries the project's overrides; without it the frozen
+# install aborts with ERR_PNPM_LOCKFILE_CONFIG_MISMATCH.
+COPY frontend/package.json frontend/pnpm-lock.yaml frontend/pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY frontend/ ./
 RUN ./node_modules/.bin/tsc -b && ./node_modules/.bin/vite build
