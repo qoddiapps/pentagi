@@ -1,18 +1,29 @@
+# PentAGI web UI (static build of frontend/) served on port 3000.
+#
+# The PentAGI backend (backend/cmd/pentagi) is intentionally NOT part of this
+# image: it fatals at startup without a reachable Docker daemon
+# (docker.NewDockerClient -> cli.Info) and it requires PostgreSQL with pgvector.
+# Run the full stack with docker compose (see DEPLOYMENT.md).
+
 FROM node:24-alpine AS build
 RUN apk upgrade --no-cache
+ENV PNPM_MANAGE_PACKAGE_MANAGER_VERSIONS=false
 WORKDIR /app
-COPY package*.json ./
-RUN npm install
-COPY . .
-RUN npm run build
-FROM python:3-alpine
+RUN npm i -g pnpm@10.33.3
+COPY frontend/package.json frontend/pnpm-lock.yaml ./
+RUN pnpm install --frozen-lockfile
+COPY frontend/ ./
+RUN ./node_modules/.bin/tsc -b && ./node_modules/.bin/vite build
+
+FROM node:24-alpine
 # The date keys the build cache so this layer installs today's OS fixes; AppJet keeps it current on deploy.
 RUN echo "os-refresh 2026-12-02" && apk upgrade --no-cache
 WORKDIR /app
-COPY --from=build /app/dist ./
+COPY --from=build /app/dist ./dist
+COPY server.mjs ./
 ENV PORT=3000
-EXPOSE 3000
-RUN mkdir -p /app /home/appjet && chown -R 10001:10001 /app /home/appjet
 ENV HOME=/home/appjet
+EXPOSE 3000
+RUN mkdir -p /home/appjet && chown -R 10001:10001 /app /home/appjet
 USER 10001:10001
-CMD python3 -m http.server "$PORT" --bind 0.0.0.0
+CMD ["node", "server.mjs"]
