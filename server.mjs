@@ -3,9 +3,10 @@
 import { createServer } from 'node:http';
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
-import { extname, join, resolve } from 'node:path';
+import { dirname, extname, join, resolve } from 'node:path';
 
-const ROOT = resolve(new URL('./dist/', import.meta.url).pathname);
+// DIST_DIR points at the built SPA folder; defaults to ./dist next to this file.
+const ROOT = resolve(process.env.DIST_DIR ?? join(dirname, 'dist'));
 const PORT = Number(process.env.PORT) || 3000;
 
 const MIME = {
