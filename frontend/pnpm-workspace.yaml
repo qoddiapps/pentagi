@@ -15,7 +15,7 @@ overrides:
   ws: ^8.23.0
   zod: ^4.6.6
   vite: ^8.3.3
-  node-releases: 
+  node-releases: 2.0.66
 allowBuilds:
   '@swc/core': true
   esbuild: true
